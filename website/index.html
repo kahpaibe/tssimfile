@@ -6,118 +6,476 @@
     <title>StepMania Simfile Converter</title>
     <style>
       :root {
-        color-scheme: light dark;
         font-family: system-ui, sans-serif;
+        color: #202124;
+        background: #fff;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
       }
 
       body {
-        box-sizing: border-box;
-        margin: 0 auto;
-        max-width: 42rem;
-        padding: 2rem 1rem;
+        margin: 0;
+        padding: 2.5rem 1.25rem;
       }
 
-      form {
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 600;
+      }
+
+      .intro {
+        margin: 0.5rem 0 2rem;
+        color: #5f6368;
+      }
+
+      .workspace {
         display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      .panel {
+        min-width: 0;
+        padding: 1.25rem;
+        border: 1px solid #dadce0;
+        border-radius: 0.75rem;
+        background: #fff;
+      }
+
+      h2 {
+        margin: 0 0 1rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+
+      .drop-zone {
+        display: grid;
+        gap: 0.5rem;
+        padding: 1.25rem;
+        border: 1px dashed #9aa0a6;
+        border-radius: 0.5rem;
+        color: #5f6368;
+        text-align: center;
+        cursor: pointer;
+      }
+
+      .drop-zone strong {
+        color: #202124;
+        font-weight: 500;
+      }
+
+      .drop-zone.dragging {
+        border-color: #1a73e8;
+        background: #f8fbff;
+      }
+
+      input,
+      select,
+      button,
+      textarea {
+        font: inherit;
+      }
+
+      input[type="file"] {
+        width: 100%;
+        color: #5f6368;
+      }
+
+      .filename {
+        overflow-wrap: anywhere;
+        color: #5f6368;
+        font-size: 0.875rem;
+      }
+
+      .preview {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      .preview[hidden] {
+        display: none;
+      }
+
+      .preview label,
+      .setting label {
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 23rem;
+        padding: 0.75rem;
+        border: 1px solid #dadce0;
+        border-radius: 0.5rem;
+        background: #fff;
+        color: #202124;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        resize: vertical;
+        white-space: pre;
+      }
+
+      textarea:focus,
+      select:focus,
+      input:focus-visible,
+      button:focus-visible {
+        outline: 2px solid #1a73e8;
+        outline-offset: 2px;
+      }
+
+      textarea[readonly] {
+        background: #f8f9fa;
+      }
+
+      .settings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: 1rem;
       }
 
-      label {
+      .setting {
         display: grid;
         gap: 0.4rem;
       }
 
-      button,
-      input,
       select {
-        font: inherit;
-        padding: 0.5rem;
+        width: 100%;
+        padding: 0.55rem 0.65rem;
+        border: 1px solid #dadce0;
+        border-radius: 0.4rem;
+        background: #fff;
+        color: #202124;
+      }
+
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-top: 1.25rem;
+        color: #3c4043;
+        font-size: 0.9rem;
+      }
+
+      .toggle input {
+        accent-color: #1a73e8;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-top: 1.25rem;
+      }
+
+      button {
+        padding: 0.55rem 0.9rem;
+        border: 1px solid #dadce0;
+        border-radius: 0.4rem;
+        background: #fff;
+        color: #202124;
+        cursor: pointer;
+      }
+
+      button.primary {
+        border-color: #1a73e8;
+        background: #1a73e8;
+        color: #fff;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
       }
 
       #status {
-        margin-top: 1.5rem;
+        min-height: 1.4rem;
+        margin-top: 1rem;
+        color: #5f6368;
+        font-size: 0.9rem;
         white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      #status.error {
+        color: #b3261e;
+      }
+
+      @media (max-width: 48rem) {
+        body {
+          padding: 1.5rem 1rem;
+        }
+
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+
+        textarea {
+          min-height: 18rem;
+        }
       }
     </style>
   </head>
   <body>
     <main>
       <h1>StepMania Simfile Converter</h1>
-      <p>Convert one .sm or .ssc file in your browser.</p>
-      <form id="convert-form">
-        <label>
-          Simfile
-          <input id="simfile" type="file" accept=".sm,.ssc" required />
-        </label>
-        <label>
-          Output format
-          <select id="format">
-            <option value="ssc">.ssc</option>
-            <option value="sm">.sm</option>
-          </select>
-        </label>
-        <button type="submit">Convert and download</button>
-      </form>
-      <div id="status" role="status" aria-live="polite"></div>
+      <p class="intro">Convert .sm and .ssc files in your browser.</p>
+
+      <div class="workspace">
+        <section class="panel" aria-labelledby="input-heading">
+          <h2 id="input-heading">Input</h2>
+          <label class="drop-zone" id="drop-zone" for="simfile">
+            <strong>Choose a simfile or drop it here</strong>
+            <span>Supported formats: .sm and .ssc</span>
+            <input id="simfile" type="file" accept=".sm,.ssc" />
+          </label>
+          <div class="filename" id="filename" aria-live="polite"></div>
+          <div class="preview" id="input-preview">
+            <label for="input-text">Input text</label>
+            <textarea
+              id="input-text"
+              spellcheck="false"
+              placeholder="Choose a file or paste simfile text here"
+            ></textarea>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="settings-heading">
+          <h2 id="settings-heading">Settings &amp; output</h2>
+          <div class="settings">
+            <div class="setting">
+              <label for="input-format">Input format</label>
+              <select id="input-format">
+                <option value="sm">.sm</option>
+                <option value="ssc">.ssc</option>
+              </select>
+            </div>
+            <div class="setting">
+              <label for="output-format">Output format</label>
+              <select id="output-format">
+                <option value="ssc">.ssc</option>
+                <option value="sm">.sm</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle">
+            <input id="show-previews" type="checkbox" checked />
+            Show text previews and convert as you edit
+          </label>
+          <div class="actions">
+            <button class="primary" id="convert-button" type="button">Convert</button>
+            <button id="download-button" type="button" disabled>Download</button>
+          </div>
+          <div id="status" role="status" aria-live="polite"></div>
+          <div class="preview" id="output-preview">
+            <label for="output-text">Output text</label>
+            <textarea id="output-text" readonly spellcheck="false"></textarea>
+          </div>
+        </section>
+      </div>
     </main>
-    <script src="../dist/simfiles.js"></script>
+
     <script>
-      const form = document.querySelector("#convert-form");
       const fileInput = document.querySelector("#simfile");
-      const formatInput = document.querySelector("#format");
+      const dropZone = document.querySelector("#drop-zone");
+      const filename = document.querySelector("#filename");
+      const inputText = document.querySelector("#input-text");
+      const inputFormat = document.querySelector("#input-format");
+      const outputFormat = document.querySelector("#output-format");
+      const showPreviews = document.querySelector("#show-previews");
+      const convertButton = document.querySelector("#convert-button");
+      const downloadButton = document.querySelector("#download-button");
+      const inputPreview = document.querySelector("#input-preview");
+      const outputPreview = document.querySelector("#output-preview");
+      const outputText = document.querySelector("#output-text");
       const status = document.querySelector("#status");
+      const worker = new Worker("./converter-worker.js");
 
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        status.replaceChildren();
+      let debounceTimer;
+      let latestRequestId = 0;
+      let fileReadId = 0;
+      let convertedFilename = "";
+      let warnings = [];
 
-        const file = fileInput.files[0];
-        if (!file) {
-          status.textContent = "Choose a simfile to convert.";
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+      }
+
+      function invalidateOutput(message) {
+        latestRequestId += 1;
+        outputText.value = "";
+        warnings = [];
+        downloadButton.disabled = true;
+        setStatus(message);
+      }
+
+      function convert() {
+        const source = inputText.value;
+        if (!source.trim()) {
+          invalidateOutput("Choose a file or paste simfile text to convert.");
           return;
         }
 
+        const requestId = ++latestRequestId;
+        outputText.value = "";
+        downloadButton.disabled = true;
+        setStatus("Converting...");
+        worker.postMessage({
+          requestId,
+          source,
+          sourceFormat: inputFormat.value,
+          outputFormat: outputFormat.value,
+        });
+      }
+
+      function scheduleConversion() {
+        window.clearTimeout(debounceTimer);
+        if (!inputText.value.trim()) {
+          invalidateOutput("Choose a file or paste simfile text to convert.");
+          return;
+        }
+        invalidateOutput(
+          showPreviews.checked
+            ? "Conversion will start when editing pauses."
+            : "Press Convert to create the output.",
+        );
+        if (showPreviews.checked) {
+          debounceTimer = window.setTimeout(convert, 500);
+        }
+      }
+
+      function loadFile(file) {
+        const readId = ++fileReadId;
         const extension = file.name.split(".").pop().toLowerCase();
         if (extension !== "sm" && extension !== "ssc") {
-          status.textContent = "Choose a file with an .sm or .ssc extension.";
+          invalidateOutput("Choose a file with an .sm or .ssc extension.");
+          setStatus("Choose a file with an .sm or .ssc extension.", true);
           return;
         }
 
-        try {
-          const outputFormat = formatInput.value;
-          const result = Simfiles.convertSimfile(
-            await file.text(),
-            extension,
-            outputFormat,
+        file.text().then((text) => {
+          if (readId !== fileReadId) return;
+          filename.textContent = file.name;
+          inputFormat.value = extension;
+          inputText.value = text;
+          convertedFilename = file.name.replace(/\.(sm|ssc)$/i, "");
+          scheduleConversion();
+        }).catch((error) => {
+          if (readId !== fileReadId) return;
+          invalidateOutput(
+            error instanceof Error ? error.message : "Could not read the selected file.",
           );
-          const blob = new Blob([result.text], {
-            type: "text/plain;charset=utf-8",
-          });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = file.name.replace(/\.(sm|ssc)$/i, `.${outputFormat}`);
-          document.body.append(link);
-          link.click();
-          link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          status.classList.add("error");
+        });
+      }
 
-          if (result.warnings.length > 0) {
-            const warningList = document.createElement("ul");
-            for (const warning of result.warnings) {
-              const item = document.createElement("li");
-              item.textContent = warning;
-              warningList.append(item);
-            }
-            status.append("Converted with warnings:", warningList);
-          } else {
-            status.textContent = "Conversion complete; your download should begin shortly.";
-          }
-        } catch (error) {
-          status.textContent =
-            error instanceof Error ? error.message : "Conversion failed.";
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files[0];
+        if (file) loadFile(file);
+      });
+
+      inputText.addEventListener("input", () => {
+        filename.textContent = "";
+        convertedFilename = "converted";
+        scheduleConversion();
+      });
+
+      inputFormat.addEventListener("change", scheduleConversion);
+      outputFormat.addEventListener("change", scheduleConversion);
+
+      showPreviews.addEventListener("change", () => {
+        inputPreview.hidden = !showPreviews.checked;
+        outputPreview.hidden = !showPreviews.checked;
+        window.clearTimeout(debounceTimer);
+        if (showPreviews.checked) {
+          scheduleConversion();
+        } else {
+          invalidateOutput("Press Convert to create the output.");
         }
       });
+
+      convertButton.addEventListener("click", () => {
+        window.clearTimeout(debounceTimer);
+        convert();
+      });
+
+      downloadButton.addEventListener("click", () => {
+        if (downloadButton.disabled) return;
+        const blob = new Blob([outputText.value], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${convertedFilename || "converted"}.${outputFormat.value}`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      worker.addEventListener("message", ({ data }) => {
+        if (data.requestId !== latestRequestId) return;
+        if (data.error) {
+          outputText.value = "";
+          warnings = [];
+          downloadButton.disabled = true;
+          setStatus(data.error, true);
+          return;
+        }
+
+        outputText.value = data.text;
+        warnings = data.warnings;
+        downloadButton.disabled = false;
+        setStatus(
+          warnings.length > 0
+            ? `Converted with warnings:\n${warnings.join("\n")}`
+            : "Conversion complete.",
+        );
+      });
+
+      worker.addEventListener("error", (event) => {
+        invalidateOutput(event.message || "The conversion worker failed.");
+        status.classList.add("error");
+      });
+
+      for (const eventName of ["dragenter", "dragover"]) {
+        dropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropZone.classList.add("dragging");
+        });
+      }
+
+      for (const eventName of ["dragleave", "drop"]) {
+        dropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropZone.classList.remove("dragging");
+        });
+      }
+
+      dropZone.addEventListener("drop", (event) => {
+        const file = event.dataTransfer.files[0];
+        if (!file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        loadFile(file);
+      });
+
+      inputPreview.hidden = !showPreviews.checked;
+      outputPreview.hidden = !showPreviews.checked;
     </script>
   </body>
 </html>
