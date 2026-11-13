@@ -38,6 +38,29 @@
         color: #5f6368;
       }
 
+      .tab-list {
+        display: flex;
+        gap: 1.5rem;
+        border-bottom: 1px solid #dadce0;
+      }
+
+      .tab-button {
+        padding: 0.65rem 0.1rem;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        color: #5f6368;
+      }
+
+      .tab-button[aria-selected="true"] {
+        border-bottom-color: #1a73e8;
+        color: #1a73e8;
+      }
+
+      .tab-panel {
+        margin-top: 1.5rem;
+      }
+
       .workspace {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -58,6 +81,52 @@
 
       .output-controls {
         grid-area: output-controls;
+      }
+
+      .batch-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 2rem;
+      }
+
+      .batch-files {
+        margin: 0.75rem 0 0;
+        padding-left: 1.25rem;
+        color: #5f6368;
+        font-size: 0.9rem;
+      }
+
+      .batch-results {
+        margin: 1.5rem 0 0;
+        padding-left: 1.4rem;
+      }
+
+      .batch-results li {
+        margin: 0.65rem 0;
+        overflow-wrap: anywhere;
+      }
+
+      .batch-results .success {
+        color: #137333;
+      }
+
+      .batch-results .warning {
+        color: #8a5700;
+      }
+
+      .batch-results .error {
+        color: #b3261e;
+      }
+
+      #batch-status {
+        min-height: 1.4rem;
+        margin-top: 1rem;
+        color: #5f6368;
+        font-size: 0.9rem;
+      }
+
+      #batch-status.error {
+        color: #b3261e;
       }
 
       #input-preview {
@@ -208,7 +277,17 @@
         cursor: pointer;
       }
 
-      button.primary {
+      .download-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.55rem 0.9rem;
+        border: 1px solid #1a73e8;
+        border-radius: 0.4rem;
+        text-decoration: none;
+      }
+
+      button.primary,
+      .download-link.primary {
         border-color: #1a73e8;
         background: #1a73e8;
         color: #fff;
@@ -237,6 +316,11 @@
           padding: 1.5rem 1rem;
         }
 
+        .batch-layout {
+          grid-template-columns: 1fr;
+          gap: 1.5rem;
+        }
+
         .workspace {
           grid-template-columns: 1fr;
           grid-template-areas:
@@ -257,60 +341,124 @@
       <h1>StepMania Simfile Converter</h1>
       <p class="intro">Convert .sm and .ssc files in your browser.</p>
 
-      <label class="toggle preview-toggle">
-        <input id="show-previews" type="checkbox" checked />
-        Show previews and convert as you edit
-      </label>
-
-      <div class="workspace">
-        <section class="controls input-controls" aria-labelledby="input-heading">
-          <h2 id="input-heading">Input</h2>
-          <label class="drop-zone" id="drop-zone" for="simfile">
-            <strong>Choose a simfile or drop it here</strong>
-            <span>Supported formats: .sm and .ssc</span>
-            <input id="simfile" type="file" accept=".sm,.ssc" />
-          </label>
-          <div class="filename" id="filename" aria-live="polite"></div>
-        </section>
-
-        <section class="controls output-controls" aria-labelledby="settings-heading">
-          <h2 id="settings-heading">Settings &amp; output</h2>
-          <div class="settings">
-            <div class="setting">
-              <label for="input-format">Input format</label>
-              <select id="input-format">
-                <option value="sm">.sm</option>
-                <option value="ssc">.ssc</option>
-              </select>
-            </div>
-            <div class="setting">
-              <label for="output-format">Output format</label>
-              <select id="output-format">
-                <option value="ssc">.ssc</option>
-                <option value="sm">.sm</option>
-              </select>
-            </div>
-          </div>
-          <div class="actions">
-            <button class="primary" id="convert-button" type="button">Convert</button>
-            <button id="download-button" type="button" disabled>Download</button>
-          </div>
-          <div id="status" role="status" aria-live="polite"></div>
-        </section>
-
-        <div class="preview" id="input-preview">
-          <label for="input-text">Input text</label>
-          <textarea
-            id="input-text"
-            spellcheck="false"
-            placeholder="Choose a file or paste simfile text here"
-          ></textarea>
-        </div>
-        <div class="preview" id="output-preview">
-          <label for="output-text">Output text</label>
-          <textarea id="output-text" readonly spellcheck="false"></textarea>
-        </div>
+      <div class="tab-list" role="tablist" aria-label="Conversion mode">
+        <button
+          class="tab-button"
+          id="single-tab-button"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="single-tab"
+        >Single conversion</button>
+        <button
+          class="tab-button"
+          id="batch-tab-button"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="batch-tab"
+        >Batch conversion</button>
       </div>
+
+      <section class="tab-panel" id="single-tab" role="tabpanel" aria-labelledby="single-tab-button">
+        <label class="toggle preview-toggle">
+          <input id="show-previews" type="checkbox" checked />
+          Show previews and convert as you edit
+        </label>
+
+        <div class="workspace">
+          <section class="controls input-controls" aria-labelledby="input-heading">
+            <h2 id="input-heading">Input</h2>
+            <label class="drop-zone" id="drop-zone" for="simfile">
+              <strong>Choose a simfile or drop it here</strong>
+              <span>Supported formats: .sm and .ssc</span>
+              <input id="simfile" type="file" accept=".sm,.ssc" />
+            </label>
+            <div class="filename" id="filename" aria-live="polite"></div>
+          </section>
+
+          <section class="controls output-controls" aria-labelledby="settings-heading">
+            <h2 id="settings-heading">Settings &amp; output</h2>
+            <div class="settings">
+              <div class="setting">
+                <label for="input-format">Input format</label>
+                <select id="input-format">
+                  <option value="sm">.sm</option>
+                  <option value="ssc">.ssc</option>
+                </select>
+              </div>
+              <div class="setting">
+                <label for="output-format">Output format</label>
+                <select id="output-format">
+                  <option value="ssc">.ssc</option>
+                  <option value="sm">.sm</option>
+                </select>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="primary" id="convert-button" type="button">Convert</button>
+              <button id="download-button" type="button" disabled>Download</button>
+            </div>
+            <div id="status" role="status" aria-live="polite"></div>
+          </section>
+
+          <div class="preview" id="input-preview">
+            <label for="input-text">Input text</label>
+            <textarea
+              id="input-text"
+              spellcheck="false"
+              placeholder="Choose a file or paste simfile text here"
+            ></textarea>
+          </div>
+          <div class="preview" id="output-preview">
+            <label for="output-text">Output text</label>
+            <textarea id="output-text" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="tab-panel"
+        id="batch-tab"
+        role="tabpanel"
+        aria-labelledby="batch-tab-button"
+        hidden
+      >
+        <div class="batch-layout">
+          <section class="controls" aria-labelledby="batch-input-heading">
+            <h2 id="batch-input-heading">Input files</h2>
+            <label class="drop-zone" id="batch-drop-zone" for="batch-files">
+              <strong>Choose files or drop them here</strong>
+              <span>All .sm and .ssc files will be converted together.</span>
+              <input id="batch-files" type="file" accept=".sm,.ssc" multiple />
+            </label>
+            <ul class="batch-files" id="batch-file-list"></ul>
+          </section>
+          <section class="controls" aria-labelledby="batch-settings-heading">
+            <h2 id="batch-settings-heading">Settings &amp; output</h2>
+            <div class="setting">
+              <label for="batch-output-format">Output format</label>
+              <select id="batch-output-format">
+                <option value="ssc">.ssc</option>
+                <option value="sm">.sm</option>
+              </select>
+            </div>
+            <div class="actions">
+              <button class="primary" id="batch-convert-button" type="button" disabled>
+                Convert &amp; download
+              </button>
+              <a class="download-link primary" id="batch-download-link" hidden>
+                Download ZIP
+              </a>
+            </div>
+            <div id="batch-status" role="status" aria-live="polite"></div>
+          </section>
+        </div>
+        <section aria-labelledby="batch-results-heading">
+          <h2 id="batch-results-heading">Results</h2>
+          <ol class="batch-results" id="batch-results" aria-live="polite"></ol>
+        </section>
+      </section>
     </main>
 
     <script>
@@ -327,17 +475,304 @@
       const outputPreview = document.querySelector("#output-preview");
       const outputText = document.querySelector("#output-text");
       const status = document.querySelector("#status");
+      const singleTabButton = document.querySelector("#single-tab-button");
+      const batchTabButton = document.querySelector("#batch-tab-button");
+      const singleTab = document.querySelector("#single-tab");
+      const batchTab = document.querySelector("#batch-tab");
+      const batchDropZone = document.querySelector("#batch-drop-zone");
+      const batchFilesInput = document.querySelector("#batch-files");
+      const batchFileList = document.querySelector("#batch-file-list");
+      const batchOutputFormat = document.querySelector("#batch-output-format");
+      const batchConvertButton = document.querySelector("#batch-convert-button");
+      const batchDownloadLink = document.querySelector("#batch-download-link");
+      const batchStatus = document.querySelector("#batch-status");
+      const batchResults = document.querySelector("#batch-results");
       const worker = new Worker("./converter-worker.js");
+      const pendingBatchRequests = new Map();
 
       let debounceTimer;
       let latestRequestId = 0;
+      let nextBatchRequestId = 0;
       let fileReadId = 0;
       let convertedFilename = "";
+      let batchArchiveUrl = "";
+      let selectedBatchFiles = [];
+      let batchRunning = false;
+      let workerFailureMessage = "";
       let warnings = [];
+
+      function selectTab(selectedButton) {
+        const isSingle = selectedButton === singleTabButton;
+        singleTabButton.setAttribute("aria-selected", String(isSingle));
+        batchTabButton.setAttribute("aria-selected", String(!isSingle));
+        singleTab.hidden = !isSingle;
+        batchTab.hidden = isSingle;
+      }
 
       function setStatus(message, isError = false) {
         status.textContent = message;
         status.classList.toggle("error", isError);
+      }
+
+      function setBatchStatus(message, isError = false) {
+        batchStatus.textContent = message;
+        batchStatus.classList.toggle("error", isError);
+      }
+
+      function createZip(entries) {
+        if (entries.length > 65535) {
+          throw new Error("Too many converted files to place in one ZIP archive.");
+        }
+
+        const crcTable = new Uint32Array(256);
+        for (let index = 0; index < crcTable.length; index += 1) {
+          let value = index;
+          for (let bit = 0; bit < 8; bit += 1) {
+            value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+          }
+          crcTable[index] = value >>> 0;
+        }
+
+        function checksum(bytes) {
+          let value = 0xffffffff;
+          for (const byte of bytes) {
+            value = crcTable[(value ^ byte) & 0xff] ^ (value >>> 8);
+          }
+          return (value ^ 0xffffffff) >>> 0;
+        }
+
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let localOffset = 0;
+
+        for (const entry of entries) {
+          const name = encoder.encode(entry.name);
+          const contents = encoder.encode(entry.text);
+          const size = contents.byteLength;
+          if (size > 0xffffffff || localOffset > 0xffffffff) {
+            throw new Error("The converted files are too large for a ZIP archive.");
+          }
+
+          const crc = checksum(contents);
+          const localHeader = new Uint8Array(30 + name.length);
+          const localView = new DataView(localHeader.buffer);
+          localView.setUint32(0, 0x04034b50, true);
+          localView.setUint16(4, 20, true);
+          localView.setUint16(6, 0x0800, true);
+          localView.setUint16(8, 0, true);
+          localView.setUint16(12, 0x21, true);
+          localView.setUint32(14, crc, true);
+          localView.setUint32(18, size, true);
+          localView.setUint32(22, size, true);
+          localView.setUint16(26, name.length, true);
+          localHeader.set(name, 30);
+          localParts.push(localHeader, contents);
+
+          const centralHeader = new Uint8Array(46 + name.length);
+          const centralView = new DataView(centralHeader.buffer);
+          centralView.setUint32(0, 0x02014b50, true);
+          centralView.setUint16(4, 20, true);
+          centralView.setUint16(6, 20, true);
+          centralView.setUint16(8, 0x0800, true);
+          centralView.setUint16(10, 0, true);
+          centralView.setUint16(14, 0x21, true);
+          centralView.setUint32(16, crc, true);
+          centralView.setUint32(20, size, true);
+          centralView.setUint32(24, size, true);
+          centralView.setUint16(28, name.length, true);
+          centralView.setUint32(42, localOffset, true);
+          centralHeader.set(name, 46);
+          centralParts.push(centralHeader);
+          localOffset += localHeader.length + size;
+        }
+
+        const centralSize = centralParts.reduce(
+          (total, part) => total + part.byteLength,
+          0,
+        );
+        if (localOffset > 0xffffffff || centralSize > 0xffffffff) {
+          throw new Error("The converted files are too large for a ZIP archive.");
+        }
+
+        const endRecord = new Uint8Array(22);
+        const endView = new DataView(endRecord.buffer);
+        endView.setUint32(0, 0x06054b50, true);
+        endView.setUint16(8, entries.length, true);
+        endView.setUint16(10, entries.length, true);
+        endView.setUint32(12, centralSize, true);
+        endView.setUint32(16, localOffset, true);
+
+        return new Blob([...localParts, ...centralParts, endRecord], {
+          type: "application/zip",
+        });
+      }
+
+      function downloadBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function clearBatchDownload() {
+        if (batchArchiveUrl) {
+          URL.revokeObjectURL(batchArchiveUrl);
+          batchArchiveUrl = "";
+        }
+        batchDownloadLink.removeAttribute("href");
+        batchDownloadLink.hidden = true;
+        batchConvertButton.hidden = false;
+        batchConvertButton.textContent = "Convert & download";
+      }
+
+      function renderBatchFiles() {
+        clearBatchDownload();
+        batchFileList.replaceChildren();
+        for (const file of selectedBatchFiles) {
+          const item = document.createElement("li");
+          item.textContent = file.name;
+          batchFileList.append(item);
+        }
+        batchConvertButton.disabled = selectedBatchFiles.length === 0 || batchRunning;
+        setBatchStatus(
+          selectedBatchFiles.length === 0
+            ? ""
+            : `${selectedBatchFiles.length} file(s) selected.`,
+        );
+        batchResults.replaceChildren();
+      }
+
+      function setBatchFiles(files) {
+        if (batchRunning) return;
+        selectedBatchFiles = files;
+        renderBatchFiles();
+      }
+
+      function requestBatchConversion(source, sourceFormat, targetFormat) {
+        if (workerFailureMessage) {
+          return Promise.reject(new Error(workerFailureMessage));
+        }
+        const batchId = ++nextBatchRequestId;
+        return new Promise((resolve, reject) => {
+          pendingBatchRequests.set(batchId, { resolve, reject });
+          try {
+            worker.postMessage({
+              batchId,
+              source,
+              sourceFormat,
+              outputFormat: targetFormat,
+            });
+          } catch (error) {
+            pendingBatchRequests.delete(batchId);
+            reject(error);
+          }
+        });
+      }
+
+      function getArchiveName(fileName, format, usedNames) {
+        const baseName = fileName
+          .replace(/[\\/]/g, "_")
+          .replace(/\.(sm|ssc)$/i, "");
+        let name = `${baseName}.${format}`;
+        let suffix = 2;
+        while (usedNames.has(name.toLowerCase())) {
+          name = `${baseName}_${suffix}.${format}`;
+          suffix += 1;
+        }
+        usedNames.add(name.toLowerCase());
+        return name;
+      }
+
+      async function convertBatch() {
+        if (batchRunning || selectedBatchFiles.length === 0) return;
+
+        batchRunning = true;
+        batchFilesInput.disabled = true;
+        batchOutputFormat.disabled = true;
+        batchConvertButton.disabled = true;
+        batchResults.replaceChildren();
+
+        const files = [...selectedBatchFiles];
+        const convertedEntries = [];
+        const usedNames = new Set();
+        let failedCount = 0;
+
+        try {
+          for (const [index, file] of files.entries()) {
+            const item = document.createElement("li");
+            item.textContent = `${file.name}: converting...`;
+            batchResults.append(item);
+            setBatchStatus(`Converting ${index + 1} of ${files.length}...`);
+
+            try {
+              const extension = file.name.split(".").pop().toLowerCase();
+              if (extension !== "sm" && extension !== "ssc") {
+                throw new Error("Unsupported file type; expected .sm or .ssc.");
+              }
+
+              const source = await file.text();
+              const result = await requestBatchConversion(
+                source,
+                extension,
+                batchOutputFormat.value,
+              );
+              if (result.error) {
+                throw new Error(result.error);
+              }
+
+              const outputName = getArchiveName(
+                file.name,
+                batchOutputFormat.value,
+                usedNames,
+              );
+              convertedEntries.push({ name: outputName, text: result.text });
+              if (result.warnings.length > 0) {
+                item.className = "warning";
+                item.textContent =
+                  `${file.name}: converted with warnings: ${result.warnings.join("; ")}`;
+              } else {
+                item.className = "success";
+                item.textContent = `${file.name}: converted successfully.`;
+              }
+            } catch (error) {
+              failedCount += 1;
+              item.className = "error";
+              item.textContent =
+                `${file.name}: ${error instanceof Error ? error.message : "Conversion failed."}`;
+            }
+          }
+
+          if (convertedEntries.length === 0) {
+            setBatchStatus("No files were converted; review the errors above.", true);
+          } else {
+            batchArchiveUrl = URL.createObjectURL(createZip(convertedEntries));
+            batchDownloadLink.href = batchArchiveUrl;
+            batchDownloadLink.download = "converted-simfiles.zip";
+            batchDownloadLink.hidden = false;
+            batchConvertButton.hidden = true;
+            const failureSummary =
+              failedCount > 0 ? ` ${failedCount} file(s) failed.` : "";
+            setBatchStatus(
+              `Converted ${convertedEntries.length} file(s). Click Download ZIP to save them.${failureSummary}`,
+            );
+          }
+        } catch (error) {
+          setBatchStatus(
+            error instanceof Error ? error.message : "Could not create the ZIP archive.",
+            true,
+          );
+        } finally {
+          batchRunning = false;
+          batchFilesInput.disabled = false;
+          batchOutputFormat.disabled = false;
+          batchConvertButton.disabled =
+            selectedBatchFiles.length === 0 || Boolean(batchArchiveUrl);
+        }
       }
 
       function invalidateOutput(message) {
@@ -352,6 +787,11 @@
         const source = inputText.value;
         if (!source.trim()) {
           invalidateOutput("Choose a file or paste simfile text to convert.");
+          return;
+        }
+        if (workerFailureMessage) {
+          invalidateOutput(workerFailureMessage);
+          status.classList.add("error");
           return;
         }
 
@@ -413,6 +853,38 @@
         if (file) loadFile(file);
       });
 
+      singleTabButton.addEventListener("click", () => {
+        selectTab(singleTabButton);
+      });
+
+      batchTabButton.addEventListener("click", () => {
+        selectTab(batchTabButton);
+      });
+
+      for (const [button, otherButton] of [
+        [singleTabButton, batchTabButton],
+        [batchTabButton, singleTabButton],
+      ]) {
+        button.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          otherButton.focus();
+          otherButton.click();
+        });
+      }
+
+      batchFilesInput.addEventListener("change", () => {
+        setBatchFiles(Array.from(batchFilesInput.files));
+      });
+
+      batchOutputFormat.addEventListener("change", () => {
+        clearBatchDownload();
+        batchResults.replaceChildren();
+        setBatchStatus("Output format changed; convert the files again.");
+      });
+
+      batchConvertButton.addEventListener("click", convertBatch);
+
       inputText.addEventListener("input", () => {
         filename.textContent = "";
         convertedFilename = "converted";
@@ -452,6 +924,14 @@
       });
 
       worker.addEventListener("message", ({ data }) => {
+        if (data.batchId !== undefined) {
+          const pending = pendingBatchRequests.get(data.batchId);
+          if (!pending) return;
+          pendingBatchRequests.delete(data.batchId);
+          pending.resolve(data);
+          return;
+        }
+
         if (data.requestId !== latestRequestId) return;
         if (data.error) {
           outputText.value = "";
@@ -472,6 +952,11 @@
       });
 
       worker.addEventListener("error", (event) => {
+        workerFailureMessage = event.message || "The conversion worker failed.";
+        for (const pending of pendingBatchRequests.values()) {
+          pending.reject(new Error(workerFailureMessage));
+        }
+        pendingBatchRequests.clear();
         invalidateOutput(event.message || "The conversion worker failed.");
         status.classList.add("error");
       });
@@ -497,6 +982,24 @@
         transfer.items.add(file);
         fileInput.files = transfer.files;
         loadFile(file);
+      });
+
+      for (const eventName of ["dragenter", "dragover"]) {
+        batchDropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          batchDropZone.classList.add("dragging");
+        });
+      }
+
+      for (const eventName of ["dragleave", "drop"]) {
+        batchDropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          batchDropZone.classList.remove("dragging");
+        });
+      }
+
+      batchDropZone.addEventListener("drop", (event) => {
+        setBatchFiles(Array.from(event.dataTransfer.files));
       });
 
       inputPreview.hidden = !showPreviews.checked;
