@@ -41,16 +41,31 @@
       .workspace {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 1.5rem;
+        grid-template-areas:
+          "input-controls output-controls"
+          "input-preview output-preview";
+        gap: 1.5rem 2rem;
         align-items: start;
       }
 
-      .panel {
+      .controls {
         min-width: 0;
-        padding: 1.25rem;
-        border: 1px solid #dadce0;
-        border-radius: 0.75rem;
-        background: #fff;
+      }
+
+      .input-controls {
+        grid-area: input-controls;
+      }
+
+      .output-controls {
+        grid-area: output-controls;
+      }
+
+      #input-preview {
+        grid-area: input-preview;
+      }
+
+      #output-preview {
+        grid-area: output-preview;
       }
 
       h2 {
@@ -101,7 +116,7 @@
       .preview {
         display: grid;
         gap: 0.5rem;
-        margin-top: 1rem;
+        min-width: 0;
       }
 
       .preview[hidden] {
@@ -165,9 +180,12 @@
         display: flex;
         align-items: center;
         gap: 0.55rem;
-        margin-top: 1.25rem;
         color: #3c4043;
         font-size: 0.9rem;
+      }
+
+      .preview-toggle {
+        margin-bottom: 1.5rem;
       }
 
       .toggle input {
@@ -221,6 +239,11 @@
 
         .workspace {
           grid-template-columns: 1fr;
+          grid-template-areas:
+            "input-controls"
+            "input-preview"
+            "output-controls"
+            "output-preview";
         }
 
         textarea {
@@ -234,8 +257,13 @@
       <h1>StepMania Simfile Converter</h1>
       <p class="intro">Convert .sm and .ssc files in your browser.</p>
 
+      <label class="toggle preview-toggle">
+        <input id="show-previews" type="checkbox" checked />
+        Show previews and convert as you edit
+      </label>
+
       <div class="workspace">
-        <section class="panel" aria-labelledby="input-heading">
+        <section class="controls input-controls" aria-labelledby="input-heading">
           <h2 id="input-heading">Input</h2>
           <label class="drop-zone" id="drop-zone" for="simfile">
             <strong>Choose a simfile or drop it here</strong>
@@ -243,17 +271,9 @@
             <input id="simfile" type="file" accept=".sm,.ssc" />
           </label>
           <div class="filename" id="filename" aria-live="polite"></div>
-          <div class="preview" id="input-preview">
-            <label for="input-text">Input text</label>
-            <textarea
-              id="input-text"
-              spellcheck="false"
-              placeholder="Choose a file or paste simfile text here"
-            ></textarea>
-          </div>
         </section>
 
-        <section class="panel" aria-labelledby="settings-heading">
+        <section class="controls output-controls" aria-labelledby="settings-heading">
           <h2 id="settings-heading">Settings &amp; output</h2>
           <div class="settings">
             <div class="setting">
@@ -271,20 +291,25 @@
               </select>
             </div>
           </div>
-          <label class="toggle">
-            <input id="show-previews" type="checkbox" checked />
-            Show text previews and convert as you edit
-          </label>
           <div class="actions">
             <button class="primary" id="convert-button" type="button">Convert</button>
             <button id="download-button" type="button" disabled>Download</button>
           </div>
           <div id="status" role="status" aria-live="polite"></div>
-          <div class="preview" id="output-preview">
-            <label for="output-text">Output text</label>
-            <textarea id="output-text" readonly spellcheck="false"></textarea>
-          </div>
         </section>
+
+        <div class="preview" id="input-preview">
+          <label for="input-text">Input text</label>
+          <textarea
+            id="input-text"
+            spellcheck="false"
+            placeholder="Choose a file or paste simfile text here"
+          ></textarea>
+        </div>
+        <div class="preview" id="output-preview">
+          <label for="output-text">Output text</label>
+          <textarea id="output-text" readonly spellcheck="false"></textarea>
+        </div>
       </div>
     </main>
 
