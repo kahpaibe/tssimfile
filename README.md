@@ -1,23 +1,13 @@
-# tssimfile
+# StepMania Simfile Converter
 
-A TypeScript library for parsing, editing, serializing, and converting
-StepMania `.sm` and `.ssc` simfiles.
+Static GitHub Pages build for converting StepMania `.sm` and `.ssc` simfiles.
+The site and standalone browser bundle are already included; no build step is
+required.
 
-## Development
+## GitHub Pages setup
 
-```sh
-pnpm install
-pnpm test
-```
+In the repository's **Settings → Pages**, choose **Deploy from a branch**, then
+select the `gh-pages` branch and `/(root)` as the folder.
 
-The test command builds the TypeScript modules and the standalone browser bundle
-at `dist/simfiles.js`, then runs the conversion tests.
-
-## API
-
-Import `parseSimfile`, `serializeSimfile`, or `convertSimfile` from the package
-entry point. `convertSimfile` accepts source text, its format (`"sm"` or
-`"ssc"`), and the target format, and returns serialized text with warnings.
-
-The browser bundle exposes the same API as `Simfiles` when loaded from a
-`<script>` tag.
+The site uses relative paths for the worker and bundle, so it works both at a
+custom domain root and under a project-page path.

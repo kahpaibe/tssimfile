@@ -1,4 +1,4 @@
-importScripts(new URL("../dist/simfiles.js", self.location.href).href);
+importScripts(new URL("./dist/simfiles.js", self.location.href).href);
 
 self.addEventListener("message", ({ data }) => {
   try {
