@@ -89,32 +89,110 @@
         gap: 2rem;
       }
 
-      .batch-files {
-        margin: 0.75rem 0 0;
-        padding-left: 1.25rem;
-        color: #5f6368;
-        font-size: 0.9rem;
+      .batch-rows {
+        margin-top: 1.5rem;
       }
 
-      .batch-results {
-        margin: 1.5rem 0 0;
-        padding-left: 1.4rem;
+      .batch-file-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        padding: 1rem 0;
+        border-top: 1px solid #dadce0;
       }
 
-      .batch-results li {
-        margin: 0.65rem 0;
+      .batch-file-name {
+        min-width: 0;
         overflow-wrap: anywhere;
+        font-weight: 500;
       }
 
-      .batch-results .success {
+      .batch-file-format {
+        display: block;
+        margin-top: 0.2rem;
+        color: #5f6368;
+        font-size: 0.8rem;
+        font-weight: 400;
+      }
+
+      .batch-state {
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background: #f1f3f4;
+        color: #5f6368;
+        font-size: 0.8rem;
+        white-space: nowrap;
+      }
+
+      .batch-state.converting {
+        background: #e8f0fe;
+        color: #174ea6;
+      }
+
+      .batch-state.converted {
+        background: #e6f4ea;
         color: #137333;
       }
 
-      .batch-results .warning {
+      .batch-state.warnings {
+        background: #fef7e0;
         color: #8a5700;
       }
 
-      .batch-results .error {
+      .batch-state.error {
+        background: #fce8e6;
+        color: #b3261e;
+      }
+
+      .batch-file-preview,
+      .batch-file-messages {
+        grid-column: 1 / -1;
+        min-width: 0;
+      }
+
+      .batch-file-preview summary {
+        color: #1967d2;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+
+      .batch-preview-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1rem;
+        margin-top: 0.75rem;
+      }
+
+      .batch-preview-grid label {
+        display: grid;
+        gap: 0.4rem;
+        min-width: 0;
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+
+      .batch-preview-grid textarea {
+        min-height: 12rem;
+        margin: 0;
+      }
+
+      .batch-file-messages {
+        margin: 0;
+        padding-left: 1.25rem;
+        font-size: 0.88rem;
+      }
+
+      .batch-file-messages li {
+        margin: 0.25rem 0;
+        overflow-wrap: anywhere;
+      }
+
+      .batch-file-messages.warning {
+        color: #8a5700;
+      }
+
+      .batch-file-messages.error {
         color: #b3261e;
       }
 
@@ -286,6 +364,10 @@
         text-decoration: none;
       }
 
+      .download-link[hidden] {
+        display: none;
+      }
+
       button.primary,
       .download-link.primary {
         border-color: #1a73e8;
@@ -321,6 +403,10 @@
           gap: 1.5rem;
         }
 
+        .batch-preview-grid {
+          grid-template-columns: 1fr;
+        }
+
         .workspace {
           grid-template-columns: 1fr;
           grid-template-areas:
@@ -339,7 +425,7 @@
   <body>
     <main>
       <h1>StepMania Simfile Converter</h1>
-      <p class="intro">Convert .sm and .ssc files in your browser.</p>
+      <p class="intro">Convert simfiles in your browser (supported formats: .sm, .ssc).</p>
 
       <div class="tab-list" role="tablist" aria-label="Conversion mode">
         <button
@@ -398,6 +484,7 @@
             <div class="actions">
               <button class="primary" id="convert-button" type="button">Convert</button>
               <button id="download-button" type="button" disabled>Download</button>
+              <button id="clear-button" type="button">Clear</button>
             </div>
             <div id="status" role="status" aria-live="polite"></div>
           </section>
@@ -432,7 +519,6 @@
               <span>All .sm and .ssc files will be converted together.</span>
               <input id="batch-files" type="file" accept=".sm,.ssc" multiple />
             </label>
-            <ul class="batch-files" id="batch-file-list"></ul>
           </section>
           <section class="controls" aria-labelledby="batch-settings-heading">
             <h2 id="batch-settings-heading">Settings &amp; output</h2>
@@ -450,13 +536,14 @@
               <a class="download-link primary" id="batch-download-link" hidden>
                 Download ZIP
               </a>
+              <button id="batch-clear-button" type="button" disabled>Clear</button>
             </div>
             <div id="batch-status" role="status" aria-live="polite"></div>
           </section>
         </div>
-        <section aria-labelledby="batch-results-heading">
-          <h2 id="batch-results-heading">Results</h2>
-          <ol class="batch-results" id="batch-results" aria-live="polite"></ol>
+        <section aria-labelledby="batch-files-heading">
+          <h2 id="batch-files-heading">Files</h2>
+          <div class="batch-rows" id="batch-rows" aria-live="polite"></div>
         </section>
       </section>
     </main>
@@ -471,6 +558,7 @@
       const showPreviews = document.querySelector("#show-previews");
       const convertButton = document.querySelector("#convert-button");
       const downloadButton = document.querySelector("#download-button");
+      const clearButton = document.querySelector("#clear-button");
       const inputPreview = document.querySelector("#input-preview");
       const outputPreview = document.querySelector("#output-preview");
       const outputText = document.querySelector("#output-text");
@@ -481,12 +569,12 @@
       const batchTab = document.querySelector("#batch-tab");
       const batchDropZone = document.querySelector("#batch-drop-zone");
       const batchFilesInput = document.querySelector("#batch-files");
-      const batchFileList = document.querySelector("#batch-file-list");
       const batchOutputFormat = document.querySelector("#batch-output-format");
       const batchConvertButton = document.querySelector("#batch-convert-button");
       const batchDownloadLink = document.querySelector("#batch-download-link");
+      const batchClearButton = document.querySelector("#batch-clear-button");
       const batchStatus = document.querySelector("#batch-status");
-      const batchResults = document.querySelector("#batch-results");
+      const batchRows = document.querySelector("#batch-rows");
       const worker = new Worker("./converter-worker.js");
       const pendingBatchRequests = new Map();
 
@@ -496,7 +584,7 @@
       let fileReadId = 0;
       let convertedFilename = "";
       let batchArchiveUrl = "";
-      let selectedBatchFiles = [];
+      let selectedBatchItems = [];
       let batchRunning = false;
       let workerFailureMessage = "";
       let warnings = [];
@@ -628,28 +716,173 @@
         batchDownloadLink.hidden = true;
         batchConvertButton.hidden = false;
         batchConvertButton.textContent = "Convert & download";
+        batchConvertButton.disabled =
+          selectedBatchItems.length === 0 || batchRunning;
+        batchClearButton.disabled =
+          selectedBatchItems.length === 0 || batchRunning;
+      }
+
+      function clearBatch() {
+        if (batchRunning) return;
+        selectedBatchItems = [];
+        batchFilesInput.value = "";
+        clearBatchDownload();
+        batchRows.replaceChildren();
+        batchConvertButton.disabled = true;
+        batchClearButton.disabled = true;
+        setBatchStatus("");
+      }
+
+      function renderBatchItem(item) {
+        const outputFormat = `.${batchOutputFormat.value}`;
+        const inputFormat = item.inputFormat;
+        item.formatElement.textContent = `${inputFormat} → ${outputFormat}`;
+        item.statusElement.textContent = item.state;
+        item.statusElement.className = `batch-state ${item.state.toLowerCase()}`;
+        item.previewSummary.textContent =
+          `Preview (${inputFormat} → ${outputFormat})`;
+        item.inputLabel.textContent = `Input (${inputFormat})`;
+        item.outputLabel.textContent = `Output (${outputFormat})`;
+        item.inputPreview.value = item.sourceText;
+        item.outputPreview.value = item.outputText;
+        item.messages.replaceChildren();
+        item.messages.className = "batch-file-messages";
+
+        const messages = item.state === "Warnings"
+          ? item.warnings
+          : item.state === "Error" && item.error
+            ? [item.error]
+            : [];
+        if (messages.length > 0) {
+          item.messages.classList.add(item.state === "Warnings" ? "warning" : "error");
+          for (const message of messages) {
+            const listItem = document.createElement("li");
+            listItem.textContent = message;
+            item.messages.append(listItem);
+          }
+        }
+        item.messages.hidden = messages.length === 0;
+      }
+
+      function makeBatchItem(file) {
+        const extension = file.name.split(".").pop().toLowerCase();
+        const supported = extension === "sm" || extension === "ssc";
+        const row = document.createElement("div");
+        row.className = "batch-file-row";
+
+        const name = document.createElement("div");
+        name.className = "batch-file-name";
+        name.textContent = file.name;
+        const format = document.createElement("span");
+        format.className = "batch-file-format";
+        name.append(format);
+
+        const statusElement = document.createElement("span");
+        statusElement.setAttribute("role", "status");
+
+        const previewDetails = document.createElement("details");
+        previewDetails.className = "batch-file-preview";
+        const previewSummary = document.createElement("summary");
+        previewDetails.append(previewSummary);
+
+        const previewGrid = document.createElement("div");
+        previewGrid.className = "batch-preview-grid";
+        const inputLabel = document.createElement("label");
+        const inputLabelText = document.createElement("span");
+        const inputPreview = document.createElement("textarea");
+        inputPreview.readOnly = true;
+        inputPreview.spellcheck = false;
+        inputPreview.placeholder = "Open preview to load the input text.";
+        inputLabel.append(inputLabelText, inputPreview);
+
+        const outputLabel = document.createElement("label");
+        const outputLabelText = document.createElement("span");
+        const outputPreview = document.createElement("textarea");
+        outputPreview.readOnly = true;
+        outputPreview.spellcheck = false;
+        outputPreview.placeholder = "Output appears here after conversion.";
+        outputLabel.append(outputLabelText, outputPreview);
+        previewGrid.append(inputLabel, outputLabel);
+        previewDetails.append(previewGrid);
+
+        const messages = document.createElement("ul");
+        messages.className = "batch-file-messages";
+        row.append(name, statusElement, previewDetails, messages);
+
+        const item = {
+          file,
+          inputFormat: supported ? `.${extension}` : "unsupported",
+          state: "Waiting",
+          sourceText: "",
+          sourceLoaded: false,
+          sourcePromise: null,
+          outputText: "",
+          warnings: [],
+          error: "",
+          row,
+          formatElement: format,
+          statusElement,
+          previewDetails,
+          previewSummary,
+          inputLabel: inputLabelText,
+          outputLabel: outputLabelText,
+          inputPreview,
+          outputPreview,
+          messages,
+        };
+        previewDetails.addEventListener("toggle", () => {
+          if (previewDetails.open) loadBatchPreview(item);
+        });
+        renderBatchItem(item);
+        return item;
+      }
+
+      async function getBatchSource(item) {
+        if (item.sourceLoaded) return item.sourceText;
+        if (!item.sourcePromise) {
+          item.sourcePromise = item.file.text().then((text) => {
+            item.sourceText = text;
+            item.sourceLoaded = true;
+            item.inputPreview.value = text;
+            return text;
+          }).catch((error) => {
+            item.sourcePromise = null;
+            throw error;
+          });
+        }
+        return item.sourcePromise;
+      }
+
+      async function loadBatchPreview(item) {
+        if (item.sourceLoaded || item.inputFormat === "unsupported") return;
+        try {
+          await getBatchSource(item);
+        } catch (error) {
+          item.state = "Error";
+          item.error =
+            error instanceof Error ? error.message : "Could not read the selected file.";
+          renderBatchItem(item);
+        }
       }
 
       function renderBatchFiles() {
         clearBatchDownload();
-        batchFileList.replaceChildren();
-        for (const file of selectedBatchFiles) {
-          const item = document.createElement("li");
-          item.textContent = file.name;
-          batchFileList.append(item);
+        batchRows.replaceChildren();
+        for (const item of selectedBatchItems) {
+          batchRows.append(item.row);
         }
-        batchConvertButton.disabled = selectedBatchFiles.length === 0 || batchRunning;
+        batchConvertButton.disabled = selectedBatchItems.length === 0 || batchRunning;
+        batchClearButton.disabled = selectedBatchItems.length === 0 || batchRunning;
         setBatchStatus(
-          selectedBatchFiles.length === 0
+          selectedBatchItems.length === 0
             ? ""
-            : `${selectedBatchFiles.length} file(s) selected.`,
+            : `${selectedBatchItems.length} file(s) ready.`,
         );
-        batchResults.replaceChildren();
       }
 
       function setBatchFiles(files) {
         if (batchRunning) return;
-        selectedBatchFiles = files;
+        selectedBatchItems = files.map(makeBatchItem);
         renderBatchFiles();
       }
 
@@ -689,33 +922,35 @@
       }
 
       async function convertBatch() {
-        if (batchRunning || selectedBatchFiles.length === 0) return;
+        if (batchRunning || selectedBatchItems.length === 0) return;
 
         batchRunning = true;
         batchFilesInput.disabled = true;
         batchOutputFormat.disabled = true;
         batchConvertButton.disabled = true;
-        batchResults.replaceChildren();
+        batchClearButton.disabled = true;
 
-        const files = [...selectedBatchFiles];
+        const items = [...selectedBatchItems];
         const convertedEntries = [];
         const usedNames = new Set();
         let failedCount = 0;
 
         try {
-          for (const [index, file] of files.entries()) {
-            const item = document.createElement("li");
-            item.textContent = `${file.name}: converting...`;
-            batchResults.append(item);
-            setBatchStatus(`Converting ${index + 1} of ${files.length}...`);
+          for (const [index, item] of items.entries()) {
+            item.state = "Converting";
+            item.error = "";
+            item.warnings = [];
+            item.outputText = "";
+            renderBatchItem(item);
+            setBatchStatus(`Converting ${index + 1} of ${items.length}...`);
 
             try {
-              const extension = file.name.split(".").pop().toLowerCase();
-              if (extension !== "sm" && extension !== "ssc") {
+              const extension = item.file.name.split(".").pop().toLowerCase();
+              if (item.inputFormat === "unsupported") {
                 throw new Error("Unsupported file type; expected .sm or .ssc.");
               }
 
-              const source = await file.text();
+              const source = await getBatchSource(item);
               const result = await requestBatchConversion(
                 source,
                 extension,
@@ -726,29 +961,25 @@
               }
 
               const outputName = getArchiveName(
-                file.name,
+                item.file.name,
                 batchOutputFormat.value,
                 usedNames,
               );
               convertedEntries.push({ name: outputName, text: result.text });
-              if (result.warnings.length > 0) {
-                item.className = "warning";
-                item.textContent =
-                  `${file.name}: converted with warnings: ${result.warnings.join("; ")}`;
-              } else {
-                item.className = "success";
-                item.textContent = `${file.name}: converted successfully.`;
-              }
+              item.outputText = result.text;
+              item.warnings = result.warnings;
+              item.state = item.warnings.length > 0 ? "Warnings" : "Converted";
             } catch (error) {
               failedCount += 1;
-              item.className = "error";
-              item.textContent =
-                `${file.name}: ${error instanceof Error ? error.message : "Conversion failed."}`;
+              item.state = "Error";
+              item.error =
+                error instanceof Error ? error.message : "Conversion failed.";
             }
+            renderBatchItem(item);
           }
 
           if (convertedEntries.length === 0) {
-            setBatchStatus("No files were converted; review the errors above.", true);
+            setBatchStatus("No files were converted; review the errors in each row.", true);
           } else {
             batchArchiveUrl = URL.createObjectURL(createZip(convertedEntries));
             batchDownloadLink.href = batchArchiveUrl;
@@ -771,8 +1002,21 @@
           batchFilesInput.disabled = false;
           batchOutputFormat.disabled = false;
           batchConvertButton.disabled =
-            selectedBatchFiles.length === 0 || Boolean(batchArchiveUrl);
+            selectedBatchItems.length === 0 || Boolean(batchArchiveUrl);
+          batchClearButton.disabled = selectedBatchItems.length === 0;
         }
+      }
+
+      function clearSingle() {
+        window.clearTimeout(debounceTimer);
+        fileReadId += 1;
+        fileInput.value = "";
+        filename.textContent = "";
+        inputText.value = "";
+        convertedFilename = "";
+        inputFormat.value = "sm";
+        outputFormat.value = "ssc";
+        invalidateOutput("");
       }
 
       function invalidateOutput(message) {
@@ -879,11 +1123,22 @@
 
       batchOutputFormat.addEventListener("change", () => {
         clearBatchDownload();
-        batchResults.replaceChildren();
-        setBatchStatus("Output format changed; convert the files again.");
+        for (const item of selectedBatchItems) {
+          item.state = "Waiting";
+          item.outputText = "";
+          item.warnings = [];
+          item.error = "";
+          renderBatchItem(item);
+        }
+        setBatchStatus(
+          selectedBatchItems.length > 0
+            ? "Output format changed; convert the files again."
+            : "",
+        );
       });
 
       batchConvertButton.addEventListener("click", convertBatch);
+      batchClearButton.addEventListener("click", clearBatch);
 
       inputText.addEventListener("input", () => {
         filename.textContent = "";
@@ -922,6 +1177,7 @@
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       });
+      clearButton.addEventListener("click", clearSingle);
 
       worker.addEventListener("message", ({ data }) => {
         if (data.batchId !== undefined) {
